@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js" // Fixed: should be prisma-client-js
+}
+
+datasource db {
+  provider = "postgresql"
+  //url      = env("DATABASE_URL")
+}
+
+model User {
+  id              Int      @id @default(autoincrement())
+  name            String
+  email           String   @unique
+  password        String
+  role            Role     @default(USER)
+  
+  // Email Verification field
+  isEmailVerified Boolean  @default(false)
+  otp             String?  // Store the hashed or plain OTP
+  otpExpires      DateTime?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relation to KYC (One-to-Many to allow multiple applications)
+  kycs            Kyc[]
+}
+
+model Kyc {
+  id               Int       @id @default(autoincrement())
+  userId           Int       // Removed @unique to allow multiple KYC applications
+  
+  // Document Details
+  documentType     String
+  documentNumber   String
+  
+  // Image/File URLs (Store the strings from your upload provider)
+  userImage        String?   // Selfie / Profile Photo
+  signatureImage   String?   // Digital Signature photo
+  documentFront    String?   // Photo of ID Card Front
+  documentBack     String?   // Photo of ID Card Back
+
+  // Admin Verification Logic
+  status           KycStatus @default(PENDING)
+  adminNotes       String?   // Reason for rejection
+  verifiedAt       DateTime?
+
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  // Relation back to User
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Enums make your code cleaner and prevent typos
+enum Role {
+  USER
+  ADMIN
+}
+
+enum KycStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
